@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="uk">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English → Ukrainian</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding-top: 80px;
+            background: #f9f9f9;
+        }
+
+        #problem {
+            font-size: 52px;
+            margin: 40px;
+        }
+
+        input {
+            font-size: 32px;
+            padding: 15px;
+            width: 80%;
+            max-width: 800px;
+        }
+
+        #score {
+            font-size: 42px;
+            margin-top: 50px;
+            font-weight: bold;
+        }
+
+        .incorrect {
+            color: red;
+        }
+
+        #winner {
+            font-size: 80px;
+            color: green;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app"></div>
+
+    <!-- Критичний порядок + новий Babel -->
+    <script crossorigin src="https://unpkg.com/react@17/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@17/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel" data-presets="react">
+        const { useState, useEffect } = React;
+
+        function App() {
+            const [item, setItem] = useState(null);
+            const [response, setResponse] = useState("");
+            const [score, setScore] = useState(0);
+            const [incorrect, setIncorrect] = useState(false);
+            const [loading, setLoading] = useState(true);
+
+            const loadNewItem = async () => {
+                try {
+                    const r = await fetch('/api/words/');
+                    const data = await r.json();
+                    setItem(data);
+                    setResponse("");
+                    setIncorrect(false);
+                    setLoading(false);
+                } catch (e) { setLoading(false); }
+            };
+
+            useEffect(() => { loadNewItem(); }, []);
+
+            const getCsrfToken = () => {
+                // Витягнення CSRF токену з cookie
+                const csrfToken = document.cookie.match(/csrftoken=([\w-]+)/);
+                return csrfToken ? csrfToken[1] : null;
+
+            };
+            const handleKeyDown = async (e) => {
+                if (e.key === "Enter" && response.trim()) {
+                    const csrfToken = getCsrfToken();
+
+                    const r = await fetch('/api/words/check/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': csrfToken,  // Додаємо CSRF токен у заголовки
+                        },
+                        body: JSON.stringify({ id: item.id, answer: response.trim() })
+                    });
+                    const res = await r.json();
+
+                    if (res.correct) {
+                        setScore(s => s + 1);
+                        loadNewItem();
+                    } else {
+                        setIncorrect(true);
+                        setResponse("");
+                        setScore(s => s - 1);
+                    }
+                }
+            };
+
+            if (score === 10) return <div id="winner">ВІТАЮ! Ти переміг! 🎉</div>;
+            if (loading || !item) return <div>Завантаження...</div>;
+
+            return (
+                <div>
+                    <div className={incorrect ? "incorrect" : ""} id="problem">{item.english}</div>
+                    <textarea
+                        autoFocus
+                        value={response}
+                        onChange={e => { setResponse(e.target.value); setIncorrect(false); }}
+                        onKeyDown={handleKeyDown}
+                        placeholder="Переклад українською → Enter"
+                        rows="1"
+                        style={{
+                            fontSize: '32px',
+                            padding: '15px',
+                            width: '80%',
+                            maxWidth: '800px',
+                            resize: 'none',
+                            overflow: 'hidden',
+                            fieldSizing: 'content',      // ← магія 2025 року
+                            minHeight: '60px',
+                            maxHeight: '50vh'
+                        }}
+                    />
+                    {incorrect && <div style={{ color: 'red', fontSize: '30px', margin: '30px' }}>Неправильно! Правильно: <strong>{item.ukrainian}</strong></div>}
+                    <div id="score">Рахунок: {score} / 10</div>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('app'));
+    </script>
+</body>
+
+</html>

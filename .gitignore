@@ -1,0 +1,74 @@
+Ось повний і актуальний .gitignore для твого Django + React (статичний файл в static/) проекту. Просто створи файл .gitignore в корені проекту (де manage.py) і встав це:
+gitignore# Python / Django
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+pip-log.txt
+pip-delete-this-directory.txt
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.log
+.local
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pytest_cache/
+
+# Бази даних
+db.sqlite3
+db.sqlite3-journal
+
+# Django static/media (якщо використовуєш collectstatic)
+staticfiles/
+media/
+
+# Локальні налаштування
+local_settings.py
+settings_local.py
+*.env
+.env
+
+# IDE / Editors
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+*.code-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Node / React (якщо колись перейдеш на Vite/Create-React-App)
+node_modules/
+npm-debug.log
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+yarn.lock
+
+# React build (якщо збереш окрему папку)
+build/
+dist/
+
+# Логи і тимчасові файли
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+
+# Міграції (опціонально — деякі не комітять, бо вони генеруються)
+# migrations/__pycache__/
+# words/migrations/0*.py   # тільки авто-генеровані, вручну створені комітити треба

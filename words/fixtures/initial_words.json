@@ -1,0 +1,182 @@
+[
+    {
+        "model": "words.word",
+        "pk": 1,
+        "fields": {
+            "english": "table",
+            "ukrainian": "стіл",
+            "item_type": "word"
+        }
+    },
+    {
+        "model": "words.word",
+        "pk": 2,
+        "fields": {
+            "english": "chair",
+            "ukrainian": "стілець",
+            "item_type": "word"
+        }
+    },
+    {
+        "model": "words.word",
+        "pk": 3,
+        "fields": {
+            "english": "book",
+            "ukrainian": "книга",
+            "item_type": "word"
+        }
+    },
+    {
+        "model": "words.word",
+        "pk": 4,
+        "fields": {
+            "english": "window",
+            "ukrainian": "вікно",
+            "item_type": "word"
+        }
+    },
+    {
+        "model": "words.word",
+        "pk": 5,
+        "fields": {
+            "english": "door",
+            "ukrainian": "двері",
+            "item_type": "word"
+        }
+    },
+    {
+        "model": "words.word",
+        "pk": 6,
+        "fields": {
+            "english": "computer",
+            "ukrainian": "комп'ютер",
+            "item_type": "word"
+        }
+    },
+    {
+        "model": "words.word",
+        "pk": 7,
+        "fields": {
+            "english": "phone",
+            "ukrainian": "телефон",
+            "item_type": "word"
+        }
+    },
+    {
+        "model": "words.word",
+        "pk": 8,
+        "fields": {
+            "english": "water",
+            "ukrainian": "вода",
+            "item_type": "word"
+        }
+    },
+    {
+        "model": "words.word",
+        "pk": 9,
+        "fields": {
+            "english": "food",
+            "ukrainian": "їжа",
+            "item_type": "word"
+        }
+    },
+    {
+        "model": "words.word",
+        "pk": 10,
+        "fields": {
+            "english": "house",
+            "ukrainian": "будинок",
+            "item_type": "word"
+        }
+    },
+    {
+        "model": "words.word",
+        "pk": 11,
+        "fields": {
+            "english": "I love learning new languages",
+            "ukrainian": "Я люблю вивчати нові мови",
+            "item_type": "sentence"
+        }
+    },
+    {
+        "model": "words.word",
+        "pk": 12,
+        "fields": {
+            "english": "Our team worked on developing new software for clients",
+            "ukrainian": "Наша команда працювала над розробкою нового програмного забезпечення для клієнтів",
+            "item_type": "sentence"
+        }
+    },
+    {
+        "model": "words.word",
+        "pk": 13,
+        "fields": {
+            "english": "Can you help me with this task?",
+            "ukrainian": "Чи можеш ти допомогти мені з цим завданням?",
+            "item_type": "sentence"
+        }
+    },
+    {
+        "model": "words.word",
+        "pk": 14,
+        "fields": {
+            "english": "The weather is beautiful today",
+            "ukrainian": "Погода сьогодні чудова",
+            "item_type": "sentence"
+        }
+    },
+    {
+        "model": "words.word",
+        "pk": 15,
+        "fields": {
+            "english": "Where is the nearest supermarket?",
+            "ukrainian": "Де найближчий супермаркет?",
+            "item_type": "sentence"
+        }
+    },
+    {
+        "model": "words.word",
+        "pk": 16,
+        "fields": {
+            "english": "I would like a cup of coffee, please",
+            "ukrainian": "Я хотів би чашку кави, будь ласка",
+            "item_type": "sentence"
+        }
+    },
+    {
+        "model": "words.word",
+        "pk": 17,
+        "fields": {
+            "english": "She reads books every evening",
+            "ukrainian": "Вона читає книги щовечора",
+            "item_type": "sentence"
+        }
+    },
+    {
+        "model": "words.word",
+        "pk": 18,
+        "fields": {
+            "english": "We are going to the cinema tonight",
+            "ukrainian": "Ми йдемо в кінотеатр сьогодні ввечері",
+            "item_type": "sentence"
+        }
+    },
+    {
+        "model": "words.word",
+        "pk": 19,
+        "fields": {
+            "english": "Thank you very much for your help",
+            "ukrainian": "Дякую тобі дуже за допомогу",
+            "item_type": "sentence"
+        }
+    },
+    {
+        "model": "words.word",
+        "pk": 20,
+        "fields": {
+            "english": "See you tomorrow!",
+            "ukrainian": "Побачимося завтра!",
+            "item_type": "sentence"
+        }
+    }
+]
