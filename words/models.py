@@ -13,3 +13,10 @@ class Word(models.Model):
 
     def __str__(self):
         return f"{self.english} → {self.ukrainian}"
+
+    # НОВЕ ПОЛЕ — напрямок
+    direction = models.CharField(
+        max_length=3,
+        choices=(("eu", "English → Ukrainian"), ("ue", "Ukrainian → English")),
+        default="eu",
+    )

@@ -4,18 +4,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>English → Ukrainian</title>
+    <title>Тренажер EN ↔ UK</title>
     <style>
         body {
             font-family: Arial, sans-serif;
             text-align: center;
-            padding-top: 80px;
-            background: #f9f9f9;
+            padding-top: 50px;
+            background: #f5f7fa;
+        }
+
+        button {
+            font-size: 32px;
+            padding: 20px 40px;
+            margin: 20px;
+            cursor: pointer;
+            border-radius: 12px;
+            border: none;
         }
 
         #problem {
             font-size: 52px;
             margin: 40px;
+            min-height: 100px;
         }
 
         input {
@@ -23,6 +33,8 @@
             padding: 15px;
             width: 80%;
             max-width: 800px;
+            border-radius: 8px;
+            border: 2px solid #ccc;
         }
 
         #score {
@@ -33,11 +45,26 @@
 
         .incorrect {
             color: red;
+            animation: shake 0.5s;
         }
 
         #winner {
             font-size: 80px;
             color: green;
+            margin-top: 100px;
+        }
+
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translateX(0)
+            }
+
+            25%,
+            75% {
+                transform: translateX(-15px)
+            }
         }
     </style>
 </head>
@@ -45,77 +72,113 @@
 <body>
     <div id="app"></div>
 
-    <!-- Критичний порядок + новий Babel -->
     <script crossorigin src="https://unpkg.com/react@17/umd/react.development.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@17/umd/react-dom.development.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
-    <script type="text/babel" data-presets="react">
+    <script type="text/babel">
         const { useState, useEffect } = React;
 
         function App() {
+            const [mode, setMode] = useState(null);           // null = вибір режиму
             const [item, setItem] = useState(null);
             const [response, setResponse] = useState("");
             const [score, setScore] = useState(0);
             const [incorrect, setIncorrect] = useState(false);
-            const [loading, setLoading] = useState(true);
+            const [correctAnswer, setCorrectAnswer] = useState("");
+            const [loading, setLoading] = useState(false);
 
             const loadNewItem = async () => {
+                if (!mode) return;
+                setLoading(true);
                 try {
-                    const r = await fetch('/api/words/');
+                    const r = await fetch(`/api/words/?direction=${mode}`);
                     const data = await r.json();
                     setItem(data);
                     setResponse("");
                     setIncorrect(false);
-                    setLoading(false);
-                } catch (e) { setLoading(false); }
+                    setCorrectAnswer("");
+                } catch (e) {
+                    console.error(e);
+                }
+                setLoading(false);
             };
 
-            useEffect(() => { loadNewItem(); }, []);
+            useEffect(() => {
+                if (mode) loadNewItem();
+            }, [mode]);
 
-            const getCsrfToken = () => {
-                // Витягнення CSRF токену з cookie
-                const csrfToken = document.cookie.match(/csrftoken=([\w-]+)/);
-                return csrfToken ? csrfToken[1] : null;
-
-            };
-            const handleKeyDown = async (e) => {
+            const handleKeyDown = (e) => {
                 if (e.key === "Enter" && response.trim()) {
-                    const csrfToken = getCsrfToken();
+                    const userAnswer = response.trim().toLowerCase();
 
-                    const r = await fetch('/api/words/check/', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRFToken': csrfToken,  // Додаємо CSRF токен у заголовки
-                        },
-                        body: JSON.stringify({ id: item.id, answer: response.trim() })
-                    });
-                    const res = await r.json();
-
-                    if (res.correct) {
+                    // Перевірка на фронтенді (бо ми вже отримали expected з API)
+                    if (userAnswer === item.expected) {
                         setScore(s => s + 1);
                         loadNewItem();
                     } else {
-                        setIncorrect(true);
-                        setResponse("");
                         setScore(s => s - 1);
+                        setIncorrect(true);
+                        //setCorrectAnswer(mode === 'ue' ? item.english : item.ukrainian);
+                        setCorrectAnswer(item.expected.charAt(0).toUpperCase() + item.expected.slice(1));
+                        setResponse("");
                     }
                 }
             };
 
-            if (score === 10) return <div id="winner">ВІТАЮ! Ти переміг! 🎉</div>;
-            if (loading || !item) return <div>Завантаження...</div>;
+            // Екран вибору напрямку
+            if (!mode) {
+                return (
+                    <div style={{ marginTop: '100px' }}>
+                        <h1 style={{ fontSize: '48px' }}>Обери напрямок</h1>
+                        <button onClick={() => setMode('eu')} style={{ background: '#4CAF50', color: 'white' }}>
+                            English → Українська
+                        </button>
+                        <br />
+                        <button onClick={() => setMode('ue')} style={{ background: '#2196F3', color: 'white' }}>
+                            Українська → English
+                        </button>
+                    </div>
+                );
+            }
+
+            if (score >= 10) {
+                return (
+                    <div id="winner">
+                        ВІТАЮ! Ти переміг! 🎉
+                        <br /><br />
+                        <button onClick={() => location.reload()}>Грати ще раз</button>
+                    </div>
+                );
+            }
+
+            if (loading || !item) return <div style={{ fontSize: '40px' }}>Завантаження...</div>;
 
             return (
                 <div>
-                    <div className={incorrect ? "incorrect" : ""} id="problem">{item.english}</div>
+                    <div style={{ fontSize: '24px', marginBottom: '20px' }}>
+                        Режим: {mode === 'eu' ? 'English → Українська' : 'Українська → English'}
+                        <button onClick={() => { setMode(null); setScore(0); }} style={{ marginLeft: '20px', fontSize: '18px' }}>
+                            Змінити режим
+                        </button>
+                    </div>
+
+                    <div className={incorrect ? "incorrect" : ""} id="problem">
+                        {item.question}
+                    </div>
+
+
                     <textarea
                         autoFocus
                         value={response}
                         onChange={e => { setResponse(e.target.value); setIncorrect(false); }}
-                        onKeyDown={handleKeyDown}
-                        placeholder="Переклад українською → Enter"
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                                e.preventDefault();
+                                handleKeyDown(e);
+                            }
+                        }}
+                        placeholder={mode === 'ue' ? "Введи англійською..." : "Введи українською..."}
                         rows="1"
                         style={{
                             fontSize: '32px',
@@ -129,8 +192,17 @@
                             maxHeight: '50vh'
                         }}
                     />
-                    {incorrect && <div style={{ color: 'red', fontSize: '30px', margin: '30px' }}>Неправильно! Правильно: <strong>{item.ukrainian}</strong></div>}
-                    <div id="score">Рахунок: {score} / 10</div>
+
+                    {incorrect && (
+                        <div style={{ color: 'red', fontSize: '30px', marginTop: '40px' }}>
+                            Неправильно! –1 очко<br />
+                            Правильно: <strong>{correctAnswer}</strong>
+                        </div>
+                    )}
+
+                    <div id="score" style={{ color: score >= 0 ? 'green' : 'red' }}>
+                        Рахунок: {score}
+                    </div>
                 </div>
             );
         }
