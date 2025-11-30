@@ -88,6 +88,7 @@
             const [correctAnswer, setCorrectAnswer] = useState("");
             const [loading, setLoading] = useState(false);
 
+
             const loadNewItem = async () => {
                 if (!mode) return;
                 setLoading(true);
@@ -125,6 +126,7 @@
                     }
                 }
             };
+
 
             // Екран вибору напрямку
             if (!mode) {
@@ -202,6 +204,14 @@
 
                     <div id="score" style={{ color: score >= 0 ? 'green' : 'red' }}>
                         Рахунок: {score}
+                    </div>
+                    {/* ОЦЕ ДОДАЙ СЮДИ – КНОПКА В НИЗУ ГРИ */}
+                    <div style={{ marginTop: '80px' }}>
+                        <button
+                            onClick={() => window.location.href = '/contribute/'}
+                            style={{ fontSize: '28px', padding: '18px 36px', background: '#ff9800', color: 'white', border: 'none', borderRadius: '16px', cursor: 'pointer' }}>
+                            ⚙️ Налаштування та додавання слів
+                        </button>
                     </div>
                 </div>
             );

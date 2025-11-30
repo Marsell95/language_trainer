@@ -6,6 +6,10 @@ from rest_framework.decorators import action
 from words.models import Word
 import random
 
+from django.conf import settings
+from django.views.static import serve
+import os
+
 from rest_framework.decorators import api_view
 
 
@@ -43,6 +47,31 @@ class WordViewSet(viewsets.ViewSet):
             }
 
         return Response(data)
+
+    @action(detail=False, methods=["post"])
+    def add(self, request):
+        english = request.data.get("english", "").strip()
+        ukrainian = request.data.get("ukrainian", "").strip()
+        direction = request.data.get("direction", "eu")  # eu або ue
+
+        if not english or not ukrainian:
+            return Response({"error": "Обидва поля обов’язкові"}, status=400)
+
+        # Перевірка на дублікат
+        if Word.objects.filter(
+            english__iexact=english, ukrainian__iexact=ukrainian
+        ).exists():
+            return Response({"error": "Така пара вже є в базі"}, status=400)
+
+        # Створюємо з правильним direction
+        Word.objects.create(
+            english=english,
+            ukrainian=ukrainian,
+            direction=direction,
+            item_type="sentence" if " " in english else "word",
+        )
+
+        return Response({"success": "Додано! Дякую ❤️"})
 
 
 @action(detail=False, methods=["post"], url_path="check/?")  # ← саме так!
@@ -84,3 +113,8 @@ class GameView(TemplateView):
     template_name = (
         "words/index.html"  # або "words/index.html" — залежно від структури папок
     )
+
+
+def contribute_view(request):
+    file_path = os.path.join(settings.STATICFILES_DIRS[0], "contribute.html")
+    return serve(request, "contribute.html", document_root=settings.STATICFILES_DIRS[0])
