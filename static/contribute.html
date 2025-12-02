@@ -4,104 +4,205 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Налаштування та додавання слів</title>
+    <title>Налаштування • Додати / Видалити слова</title>
     <style>
         body {
             font-family: Arial, sans-serif;
             max-width: 900px;
-            margin: 40px auto;
+            margin: 30px auto;
             padding: 20px;
             background: #f8f9fa;
         }
 
         h1 {
             text-align: center;
-            color: #1976d2;
+            color: #1565c0;
         }
 
         textarea {
             width: 100%;
-            min-height: 120px;
-            font-size: 28px;
-            padding: 15px;
-            margin: 15px 0;
+            min-height: 110px;
+            font-size: 26px;
+            padding: 14px;
+            margin: 12px 0;
             border-radius: 10px;
-            border: 2px solid #ccc;
+            border: 2px solid #ddd;
         }
 
         button {
-            font-size: 28px;
-            padding: 15px 40px;
-            background: #4caf50;
-            color: white;
+            font-size: 24px;
+            padding: 12px 28px;
+            margin: 8px;
             border: none;
             border-radius: 10px;
             cursor: pointer;
         }
 
-        .back {
+        .add-btn {
+            background: #4caf50;
+            color: white;
+        }
+
+        .delete-btn {
+            background: #e91e63;
+            color: white;
+        }
+
+        .delete-all-btn {
+            background: #b71c1c;
+            color: white;
+        }
+
+        .back-btn {
             background: #666;
-            margin-top: 30px;
+            color: white;
+        }
+
+        .word-item {
+            background: white;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .word-text {
+            flex: 1;
+            min-width: 200px;
+            font-size: 20px;
         }
 
         .message {
-            margin-top: 20px;
+            margin: 20px 0;
             font-size: 24px;
             text-align: center;
+            font-weight: bold;
+        }
+
+        .loader {
+            text-align: center;
+            font-size: 28px;
+            color: #666;
         }
     </style>
 </head>
 
 <body>
-    <h1>Додати слово чи речення</h1>
 
-    <textarea id="original" placeholder="Англійською (оригінал)" rows="3"></textarea>
-    <textarea id="translation" placeholder="Українською (переклад)" rows="3"></textarea>
+    <h1>Редагування словника</h1>
 
-    <div style="text-align:center">
-        <button onclick="addWord()">Додати в базу</button>
+    <div style="background:#e8f5e8; padding:20px; border-radius:12px; margin-bottom:30px">
+        <h2 style="margin-top:0">Додати нове слово чи речення</h2>
+        <textarea id="original" placeholder="Англійською" rows="3"></textarea>
+        <textarea id="translation" placeholder="Українською" rows="3"></textarea>
+        <div style="text-align:center">
+            <button class="add-btn" onclick="addWord()">Додати в базу</button>
+        </div>
+    </div>
+
+    <div style="text-align:center; margin:30px 0">
+        <button class="delete-all-btn" onclick="deleteAllWords()">Видалити ВСІ слова (немає вороття!)</button>
     </div>
 
     <div id="message" class="message"></div>
+    <div id="loader" class="loader" style="display:none">Завантаження...</div>
+    <div id="words-list"></div>
 
     <div style="text-align:center; margin-top:50px">
-        <button class="back" onclick="window.location.href='/'">← Назад до гри</button>
+        <button class="back-btn" onclick="window.location.href='/'">Назад до гри</button>
     </div>
 
     <script>
+        let words = [];
+
+        async function loadWords() {
+            document.getElementById('loader').style.display = 'block';
+            document.getElementById('words-list').innerHTML = '';
+            try {
+                const res = await fetch('/api/words/?direction=eu');
+                words = await res.json();
+                if (!Array.isArray(words)) words = [words].filter(Boolean);
+
+                if (words.length === 0) {
+                    document.getElementById('words-list').innerHTML = '<p style="text-align:center; color:#666; font-size:20px">Поки що немає слів у базі</p>';
+                } else {
+                    words.forEach(w => renderWord(w));
+                }
+            } catch (e) {
+                showMessage('Помилка завантаження', 'red');
+            }
+            document.getElementById('loader').style.display = 'none';
+        }
+
+        function renderWord(w) {
+            const div = document.createElement('div');
+            div.className = 'word-item';
+            div.innerHTML = `
+        <div class="word-text"><strong>EN:</strong> ${w.english || w.question}</div>
+        <div class="word-text"><strong>UK:</strong> ${w.ukrainian || w.expected}</div>
+        <button class="delete-btn" onclick="deleteWord(${w.id})">Видалити</button>
+    `;
+            document.getElementById('words-list').appendChild(div);
+        }
+
         async function addWord() {
             const eng = document.getElementById('original').value.trim();
             const ukr = document.getElementById('translation').value.trim();
-            const msg = document.getElementById('message');
-
-            if (!eng || !ukr) {
-                msg.innerHTML = '<span style="color:red">Заповни обидва поля</span>';
-                return;
-            }
+            if (!eng || !ukr) return showMessage('Заповни обидва поля', 'red');
 
             try {
                 const res = await fetch('/api/words/add/', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        english: eng,
-                        ukrainian: ukr,
-                        direction: 'eu'  // або 'ue' — можна додати перемикач пізніше
-                    })
+                    body: JSON.stringify({ english: eng, ukrainian: ukr, direction: 'eu' })
                 });
                 const data = await res.json();
-
                 if (data.success) {
-                    msg.innerHTML = '<span style="color:green">✓ Додано! Дякую ❤️</span>';
+                    showMessage('Додано! Дякую', 'green');
                     document.getElementById('original').value = '';
                     document.getElementById('translation').value = '';
+                    loadWords();
                 } else {
-                    msg.innerHTML = `<span style="color:red">${data.error || 'Помилка'}</span>`;
+                    showMessage(data.error || 'Помилка', 'red');
                 }
-            } catch (e) {
-                msg.innerHTML = '<span style="color:red">Помилка мережі</span>';
-            }
+            } catch (e) { showMessage('Помилка мережі', 'red'); }
         }
+
+        async function deleteWord(id) {
+            if (!confirm('Точно видалити це слово?')) return;
+            try {
+                await fetch(`/api/words/${id}/`, { method: 'DELETE' });
+                showMessage('Видалено!', 'green');
+                loadWords();
+            } catch (e) { showMessage('Помилка видалення', 'red'); }
+        }
+
+        async function deleteAllWords() {
+            if (!confirm('УВАГА! Ти впевнений, що хочеш видалити ВСІ слова назавжди?')) return;
+            if (!confirm('ОСТАННЄ ПОПЕРЕДЖЕННЯ! Це не можна буде скасувати!')) return;
+
+            try {
+                for (const w of words) {
+                    await fetch(`/api/words/${w.id}/`, { method: 'DELETE' });
+                }
+                showMessage('Вся база стерта!', 'red');
+                loadWords();
+            } catch (e) { showMessage('Помилка', 'red'); }
+        }
+
+        function showMessage(text, color) {
+            const msg = document.getElementById('message');
+            msg.innerHTML = text;
+            msg.style.color = color;
+            setTimeout(() => msg.innerHTML = '', 4000);
+        }
+
+        loadWords();  // завантажуємо при відкритті
     </script>
 </body>
 

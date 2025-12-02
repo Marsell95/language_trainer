@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="uk">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Налаштування словника</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 60px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        h1 {
+            font-size: 48px;
+            margin-bottom: 80px;
+        }
+
+        .btn {
+            display: block;
+            width: 90%;
+            max-width: 600px;
+            margin: 30px auto;
+            padding: 30px;
+            font-size: 32px;
+            background: white;
+            color: #333;
+            border-radius: 20px;
+            text-decoration: none;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+        }
+
+        .export-btn {
+            background: #ff9800 !important;
+            color: white !important;
+            border: none;
+        }
+
+        .back {
+            margin-top: 100px;
+            font-size: 24px;
+        }
+
+        .back a {
+            color: white;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Налаштування словника</h1>
+
+    <a href="/settings/add/" class="btn">Додати нові слова чи речення</a>
+    <a href="/settings/manage/" class="btn">Переглянути та видалити слова</a>
+
+    <button class="btn export-btn" id="export-btn">
+        Експорт словника → JSON
+    </button>
+
+
+    <button class="btn" style="background:#4caf50; color:white;" id="import-btn">
+        Імпорт словника з JSON
+    </button>
+    <input type="file" id="import-file" accept=".json" style="display:none">
+
+    <div class="back">
+        <a href="/">← Назад до гри</a>
+    </div>
+
+    <script>
+        // === ЕКСПОРТ — БЕЗ ID! ===
+        document.getElementById('export-btn').addEventListener('click', async () => {
+            try {
+                const res = await fetch('/api/words/all/');
+                if (!res.ok) throw new Error('Сервер не відповів');
+                const words = await res.json();
+
+                const cleanVocabulary = words.map(w => ({
+                    english: w.english?.trim(),
+                    ukrainian: w.ukrainian?.trim(),
+                    direction: w.direction || "eu",
+                    item_type: w.item_type || (w.english.includes(" ") ? "sentence" : "word")
+                }));
+
+                const data = {
+                    exported_at: new Date().toISOString(),
+                    total: cleanVocabulary.length,
+                    source: "Language Trainer[](https://твій-домен)",
+                    note: "ID були видалені — вони створяться автоматично при імпорті",
+                    vocabulary: cleanVocabulary
+                };
+
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `vocabulary-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+
+                alert(`Експортовано ${cleanVocabulary.length} слів (без ID)`);
+            } catch (e) {
+                alert('Помилка: ' + e.message);
+            }
+        });
+
+        // === ІМПОРТ — ігноруємо ID, беремо тільки english/ukrainian ===
+        document.getElementById('import-btn').addEventListener('click', () => {
+            document.getElementById('import-file').click();
+        });
+
+        document.getElementById('import-file').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            if (!confirm(`Імпортувати "${file.name}"?\nДублікати будуть пропущені.`)) {
+                e.target.value = '';
+                return;
+            }
+
+            try {
+                const text = await file.text();
+                const data = JSON.parse(text);
+
+                // Підтримуємо обидва формати
+                const vocab = Array.isArray(data) ? data : (data.vocabulary || []);
+
+                let added = 0;
+                let skipped = 0;
+
+                for (const item of vocab) {
+                    const eng = (item.english || '').toString().trim();
+                    const ukr = (item.ukrainian || '').toString().trim();
+                    if (!eng || !ukr) { skipped++; continue; }
+
+                    const res = await fetch('/api/words/add/', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ english: eng, ukrainian: ukr })
+                    });
+                    const result = await res.json();
+
+                    if (result.success) added++;
+                    else skipped++;
+                }
+
+                alert(`Імпорт завершено!\nДодано нових: ${added}\nПропущено (дублі): ${skipped}`);
+                e.target.value = '';
+            } catch (err) {
+                alert('Помилка: ' + err.message);
+                e.target.value = '';
+            }
+        });
+    </script>
+</body>
+
+</html>

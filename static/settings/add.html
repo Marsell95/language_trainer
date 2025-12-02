@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="uk">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Додати слова</title>
+    <style>
+        body {
+            font-family: Arial;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #f0f8ff;
+        }
+
+        textarea {
+            width: 100%;
+            font-size: 26px;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 10px;
+            border: 2px solid #ccc;
+        }
+
+        button {
+            font-size: 28px;
+            padding: 15px 40px;
+            background: #4caf50;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        .back {
+            margin-top: 40px;
+            font-size: 24px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1 style="text-align:center; color:#1565c0">Додати нове слово чи речення</h1>
+
+    <textarea id="eng" placeholder="Англійською (наприклад: Hello world)" rows="3"></textarea>
+    <textarea id="ukr" placeholder="Українською (наприклад: Привіт, світе)" rows="3"></textarea>
+
+    <div style="text-align:center; margin:30px 0">
+        <button onclick="add()">Додати в базу</button>
+    </div>
+
+    <div id="msg" style="font-size:26px; font-weight:bold; height:40px"></div>
+
+    <div class="back" style="text-align:center">
+        <a href="/settings/">← Назад до налаштувань</a>
+    </div>
+
+    <script>
+        async function add() {
+            const eng = document.getElementById('eng').value.trim();
+            const ukr = document.getElementById('ukr').value.trim();
+            if (!eng || !ukr) return alert("Заповни обидва поля!");
+
+            try {
+                const res = await fetch('/api/words/add/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ english: eng, ukrainian: ukr })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    document.getElementById('msg').innerHTML = 'Додано!';
+                    document.getElementById('msg').style.color = 'green';
+                    document.getElementById('eng').value = '';
+                    document.getElementById('ukr').value = '';
+                } else {
+                    document.getElementById('msg').innerHTML = data.error || 'Помилка';
+                    document.getElementById('msg').style.color = 'red';
+                }
+            } catch (e) {
+                document.getElementById('msg').innerHTML = 'Помилка мережі';
+                document.getElementById('msg').style.color = 'red';
+            }
+        }
+    </script>
+</body>
+
+</html>
